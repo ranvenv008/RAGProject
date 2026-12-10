@@ -28,7 +28,10 @@ __pycache__/
 # Virtual environments
 venv/
 .venv/
+<<<<<<< HEAD
 
+=======
+>>>>>>> da6569f339b8399dba42e23d31c1c0c5947f5436
 # Environment variables
 .env
 .env.*
@@ -44,8 +47,11 @@ temp/
 Thumbs.db
 
 
+<<<<<<< HEAD
 # Pipeline run artefacts
 results.json
 results.db
 .pytest_cache/
 .ipynb_checkpoints/
+=======
+>>>>>>> da6569f339b8399dba42e23d31c1c0c5947f5436
