@@ -13,6 +13,7 @@ Hit with curl:
          -d '{"question": "What is RAG?"}'
 """
 import asyncio
+import json
 import logging
 
 from fastapi import FastAPI
@@ -25,6 +26,8 @@ from src.pipeline.pipeline import ask_llm as _pipeline_ask_llm
 from src.pipeline.pipeline import Question as _PipelineQuestion
 
 from src.pipeline.settings import Settings
+
+from src.pipeline.cost import cost_from_usage
 
 settings = Settings()
 MODEL = settings.model
@@ -94,7 +97,7 @@ async def ask_llm(question: str, *, tries: int = 3) -> Answer:
                 content        = args["content"],
                 confidence     = args["confidence"],
                 sources        = args["sources"],
-                cost_usd       = 0.0,          # tomorrow this becomes real
+                cost_usd       = cost_from_usage(MODEL, resp.usage),
                 retries        = attempt,
                 schema_version = "v1",
             )
@@ -152,18 +155,35 @@ async def health():
 # ─────────────────────────────────────────────────────────────────────────────
 # /ask — streaming endpoint (the contracted one)
 # ─────────────────────────────────────────────────────────────────────────────
-async def stream_answer(question_text: str):
-    """Async generator yielding the answer word-by-word.
+#async def stream_answer(question_text: str):
+#    """Async generator yielding the answer word-by-word.
+#
+#    W3 streams from FastAPI to the client; the pipeline call itself is still
+#    non-streaming. In W4 the LLM call becomes a real stream end-to-end — this
+#    generator's shape doesn't change, only what fills it.
+#    """
+#    pipeline_q = _PipelineQuestion(text=question_text)
+#    pipeline_ans = await _pipeline_ask_llm(pipeline_q)
+#    for word in pipeline_ans.text.split(" "):
+#        yield word + " "
+#        await asyncio.sleep(0.05)
 
-    W3 streams from FastAPI to the client; the pipeline call itself is still
-    non-streaming. In W4 the LLM call becomes a real stream end-to-end — this
-    generator's shape doesn't change, only what fills it.
-    """
-    pipeline_q = _PipelineQuestion(text=question_text)
-    pipeline_ans = await _pipeline_ask_llm(pipeline_q)
-    for word in pipeline_ans.text.split(" "):
-        yield word + " "
-        await asyncio.sleep(0.05)
+async def stream_answer(question: str):
+    if settings.use_fake:                    # no API key -> the stand-in model
+        stand_in = await _pipeline_ask_llm(_PipelineQuestion(text=question))
+        for word in stand_in.text.split(" "):
+            yield word + " "
+            await asyncio.sleep(0.05)
+        return
+
+    messages = [{"role": "user", "content": question}]
+    stream = await client.chat.completions.create(
+        model=MODEL, messages=messages, stream=True,
+        stream_options={"include_usage": True},      # or usage comes back None
+    )
+    async for chunk in stream:
+        if chunk.choices and chunk.choices[0].delta.content:
+            yield chunk.choices[0].delta.content
 
 
 @app.post("/ask")
