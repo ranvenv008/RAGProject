@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # RAG Capstone — Week 3
 
 FastAPI service wrapping the Week 2 async LLM pipeline, plus a Streamlit UI.
@@ -86,3 +87,6 @@ python scripts/stress_test.py --requests 50 --concurrent 10
 python -m src.pipeline.pipeline        # writes results.json + results.db
 python -m src.pipeline.query_results --runs
 ```
+=======
+# RAGProject
+>>>>>>> da6569f339b8399dba42e23d31c1c0c5947f5436

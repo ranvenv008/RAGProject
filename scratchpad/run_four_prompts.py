@@ -96,4 +96,8 @@ def main():
 
 
 if __name__ == "__main__":
+<<<<<<< HEAD
     main()
+=======
+    main()
+>>>>>>> da6569f339b8399dba42e23d31c1c0c5947f5436
